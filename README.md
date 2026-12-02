@@ -1,6 +1,6 @@
 # Clarity Scribe
 
-A lightweight, standalone desktop dictation app powered by dual transcription engines: **NVIDIA Parakeet TDT 0.6B-v3** and **OpenAI Whisper Large V3 Turbo**. Press a global hotkey — or hold a key to talk — and your transcription is instantly pasted into whatever app you're using. With **live streaming transcription** (v3), speech is processed *while you talk*, so text lands **a fraction of a second after you stop, no matter how long you spoke** — up to **6269× real-time** on Windows (RTX 3090: 9 m 12 s of speech pasted in 88 ms) and **1055× on Apple Silicon** ([the numbers](#speed)).
+A lightweight, standalone desktop dictation app powered by dual transcription engines: **NVIDIA Parakeet TDT 0.6B-v3** and **OpenAI Whisper Large V3 Turbo**. Press a global hotkey — or hold a key to talk — and your transcription is instantly pasted into whatever app you're using. With **live streaming transcription** (v3), speech is processed *while you talk*, so text lands **a fraction of a second after you stop, no matter how long you spoke** — up to **10412× real-time** on Windows (RTX 3090: 13 m 11 s of speech pasted in 76 ms) and **1055× on Apple Silicon** ([the numbers](#speed)).
 
 Built with Electron and React, with CoreML (Apple Neural Engine) on macOS and ONNX Runtime (DirectML GPU) on Windows, for fully offline, hardware-accelerated speech-to-text.
 
@@ -16,7 +16,7 @@ Built with Electron and React, with CoreML (Apple Neural Engine) on macOS and ON
 ## Features
 
 - **Dual Transcription Engine** — Auto-selects the best engine: Parakeet TDT for English/European languages (fast, fully on-device), Whisper for all others. Manual override available in settings.
-- **Live Streaming Transcription** — Speech is transcribed *while you talk*: segments are processed at natural pauses in the background, and at stop only the last phrase remains, so **text lands a fraction of a second after you stop no matter how long you spoke** — up to **6269× real-time** (Windows RTX 3090, a 9 m 12 s dictation pasted 88 ms after stop; about half a second typical across 160 measured real dictations) and **1055× on Apple Silicon** (an 8 m 38 s dictation pasted 491 ms after stop) ([full numbers](#speed)). A live transcript box grows under the widget as you speak (capped, newest words pinned). Automatic fallback to classic batch processing if anything fails. (Parakeet engine; toggle in Settings.)
+- **Live Streaming Transcription** — Speech is transcribed *while you talk*: segments are processed at natural pauses in the background, and at stop only the last phrase remains, so **text lands a fraction of a second after you stop no matter how long you spoke** — up to **10412× real-time** (Windows RTX 3090, a 13 m 11 s dictation pasted 76 ms after stop; about half a second typical across 160 measured real dictations) and **1055× on Apple Silicon** (an 8 m 38 s dictation pasted 491 ms after stop) ([full numbers](#speed)). A live transcript box grows under the widget as you speak (capped, newest words pinned). Automatic fallback to classic batch processing if anything fails. (Parakeet engine; toggle in Settings.)
 - **Per-Dictation Stats** — Every history entry shows `45.3s audio · 396ms transcribe · 114× real-time`: audio length, true stop→pasted latency, and speed vs real time.
 - **Smart Formatting (ITN)** (opt-in) — Spoken forms become written forms: "two thirty pm" → "2:30 PM", "fifty million dollars" → "$50,000,000" (with thousands separators), dates, ordinals, punctuation commands.
 - **Spoken Punctuation** (opt-in) — Say "comma", "period", "new line", "question mark" — with context-aware "dot" that only activates in URLs ("google dot com" → "google.com").
@@ -62,7 +62,7 @@ Built with Electron and React, with CoreML (Apple Neural Engine) on macOS and ON
 | Parameters | 600M |
 | WER (English) | 6.05% (#1 on HuggingFace ASR Leaderboard) |
 | Languages | 25 European |
-| Speed | stop→text ~0.1–0.5s at any length — up to **6269× real-time** streaming (Windows RTX 3090) / **1055×** (Apple Silicon); ~74× batch (Windows GPU) |
+| Speed | stop→text ~0.1–0.5s at any length — up to **10412× real-time** streaming (Windows RTX 3090) / **1055×** (Apple Silicon); ~74× batch (Windows GPU) |
 | Model Size | ~470 MB (CoreML, macOS) / ~890 MB (INT8 ONNX, Windows & fallback) |
 
 ### Whisper Large V3 Turbo
@@ -96,7 +96,7 @@ Long recordings are processed through a hardened pipeline:
 
 ## Speed
 
-**Current record: 9 m 12 s of speech pasted 88 ms after the stop key — 6269×
+**Current record: 13 m 11 s of speech pasted 76 ms after the stop key — 10412×
 real-time** (Windows RTX 3090, Parakeet engine, streaming on).
 
 Measured from **160 real dictations** — 63 minutes of actual speech, 1.3 s to
@@ -125,7 +125,9 @@ resample the entire recording and ship it across processes only for it to be
 discarded whenever streaming was healthy (which is nearly always). With that
 cost removed, the wait drops well below the dataset above — the first long
 dictation measured after the change, 6 m 48 s of speech, **pasted in 76 ms**,
-and the current record, 9 m 12 s of speech, **pasted in 88 ms**.
+then 9 m 12 s in 88 ms, and the current record, 13 m 11 s of speech, **also
+pasted in 76 ms**. A wait that stays flat while the recording nearly doubles is
+the architecture doing its job.
 
 The same architecture runs on **Apple Silicon** (CoreML / Apple Neural Engine):
 an 8 m 38 s dictation there landed **491 ms after the stop key — 1055×
@@ -285,7 +287,7 @@ With **live streaming transcription** (default on), segments are processed *duri
 | 30–60s | 30 | ~500ms | **432×** |
 | Over a minute | 12 | ~580ms | **1212×** |
 
-*Across all 160: **p50 490 ms · p90 677 ms · p99 888 ms** — a three-minute dictation lands as fast as a three-second one. Longest wait ever recorded: 0.9 s. This dataset predates the lazy stop path (audio no longer ships over IPC at stop); the current single-dictation record with it: **9 m 12 s of audio pasted 88 ms after the stop key — 6269× real-time**.*
+*Across all 160: **p50 490 ms · p90 677 ms · p99 888 ms** — a three-minute dictation lands as fast as a three-second one. Longest wait ever recorded: 0.9 s. This dataset predates the lazy stop path (audio no longer ships over IPC at stop); the current single-dictation record with it: **13 m 11 s of audio pasted 76 ms after the stop key — 10412× real-time**.*
 
 Batch-mode numbers (streaming off, or when the fallback engages) on the same hardware:
 
